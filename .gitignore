@@ -1,0 +1,8 @@
+node_modules
+dist
+exports
+qa
+.env
+.env.*
+!.env.example
+.DS_Store

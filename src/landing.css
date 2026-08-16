@@ -1,0 +1,594 @@
+/*
+ * Landing. Same tokens, same easing, same pills as the studio. The page is
+ * editorial: one dominant film, type and space for everything else. No card
+ * stack, no hairline that is not a real seam.
+ */
+
+/*
+ * The studio locks html/body/#root to the viewport. That would clip this
+ * page at 100vh and hide the CTA, so the landing has to opt out.
+ */
+html:has(.land),
+html:has(.land) body,
+html:has(.land) #root {
+  height: auto;
+  min-height: 100%;
+}
+
+.land {
+  --land-nav-h: calc(var(--space-sm) * 2 + var(--control-h));
+  --land-panel: 280px;
+  --land-desk-h: clamp(460px, 68vh, 640px);
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.land-nav {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: var(--space-sm) var(--space-page);
+  background: var(--bg);
+}
+
+.land-nav__inner {
+  width: min(var(--measure-page), 100%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.land-nav__brand {
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.land-nav__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.land-hero,
+.land-foot {
+  width: min(var(--measure-page), calc(100% - 2 * var(--space-page)));
+  margin-inline: auto;
+}
+
+.land-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--space-lg) + var(--space-xs)) 0 var(--space-section);
+  text-align: center;
+}
+
+.land-hero .eyebrow {
+  margin: 0 0 var(--space-sm);
+}
+
+.land-hero__title {
+  margin: 0;
+  max-width: 16ch;
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-hero);
+  line-height: var(--lh-hero);
+  color: var(--text);
+}
+
+.land-hero__stage {
+  width: min(100%, var(--measure-stage));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+
+.land-hero__stage[data-wide='true'] {
+  width: min(100%, var(--measure-stage-wide));
+}
+
+.land-film {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-stage);
+  background: var(--surface);
+  cursor: pointer;
+  transform-origin: center;
+  container-type: inline-size;
+  transition: transform var(--d-press) var(--ease);
+}
+
+.land-film:active {
+  transform: scale(0.985);
+}
+
+.land-film:focus-visible {
+  box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--border-strong);
+}
+
+.land-film__shot {
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.land-film__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--space-sm);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  height: 1.35em;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-snug);
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.land-film__caption > span {
+  grid-area: 1 / 1;
+}
+
+.land-hero__switch {
+  width: min(100%, var(--measure-switch));
+}
+
+.land-hero__lede {
+  margin: var(--space-md) 0 0;
+  max-width: 42ch;
+  font-size: var(--fs-lede);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--lh-copy);
+  color: var(--text-2);
+}
+
+.land-hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-md);
+}
+
+/*
+ * In light, --surface-2 is the same step as --bg. Lift quiet controls onto
+ * --surface so they read as objects. Dark already has a real step.
+ */
+[data-theme='light'] .land-hero__cta .btn:not(.btn--primary),
+[data-theme='light'] .land-hero__switch .segmented {
+  background: var(--surface);
+}
+
+.land a.btn {
+  text-decoration: none;
+}
+
+.land a.btn:visited {
+  color: var(--text-2);
+}
+
+.land a.btn:hover:visited:not(:disabled) {
+  color: var(--text);
+}
+
+.land a.btn--primary:visited,
+.land a.btn--primary:hover:visited:not(:disabled) {
+  color: var(--on-accent-solid);
+}
+
+.land-close {
+  width: min(var(--measure-page), calc(100% - 2 * var(--space-page)));
+  margin-inline: auto;
+}
+
+.land-how {
+  width: min(var(--measure-page), calc(100% - 2 * var(--space-page)));
+  margin-inline: auto;
+  padding: 0 0 var(--space-section);
+  scroll-margin-top: calc(var(--land-nav-h) + var(--space-sm));
+}
+
+.land-how__title,
+.land-close__title {
+  margin: 0 0 var(--space-lg);
+  font-size: var(--fs-section);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--lh-title);
+  color: var(--text);
+}
+
+.land-how__play {
+  --how-inset: var(--space-xs);
+  --how-radius: var(--r-lg);
+  --how-radius-inner: calc(var(--how-radius) - var(--how-inset));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--measure-switch), var(--land-panel));
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.land-how__demo {
+  order: 2;
+  position: sticky;
+  top: calc(var(--land-nav-h) + var(--space-xs));
+  padding: var(--how-inset);
+  background: var(--surface);
+  border-radius: var(--how-radius);
+}
+
+.land-how__demo .preview {
+  margin-bottom: var(--space-sm);
+  background: transparent;
+  border-radius: var(--how-radius-inner);
+}
+
+.land-how__demo .eyebrow {
+  margin: 0;
+  text-align: center;
+}
+
+.land-steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--how-inset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--how-inset);
+  background: var(--surface);
+  border-radius: var(--how-radius);
+}
+
+.land-step {
+  display: grid;
+  grid-template-columns: var(--control-h) 1fr;
+  gap: var(--space-sm);
+  align-items: start;
+  width: 100%;
+  padding: var(--space-sm);
+  border: 0;
+  border-radius: var(--how-radius-inner);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--d-hover) var(--ease),
+    transform var(--d-press) var(--ease);
+}
+
+.land-step:active {
+  transform: scale(0.98);
+}
+
+.land-step:focus-visible {
+  box-shadow: 0 0 0 1px var(--surface), 0 0 0 3px var(--border-strong);
+}
+
+.land-step[aria-current='step'] {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .land-step:hover:not([aria-current='step']) {
+    background: color-mix(in srgb, var(--text) 2%, transparent);
+  }
+}
+
+.land-step__n {
+  padding-top: var(--space-2xs);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-normal);
+  color: var(--text-3);
+  transition: color var(--d-text) var(--ease);
+}
+
+.land-step[aria-current='step'] .land-step__n {
+  color: var(--text);
+}
+
+.land-step__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.land-step__title {
+  font-size: var(--fs-lede);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--lh-title);
+  color: var(--text-2);
+  transition: color var(--d-text) var(--ease);
+}
+
+.land-step[aria-current='step'] .land-step__title {
+  color: var(--text);
+}
+
+.land-step__body {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--tracking-snug);
+  line-height: var(--lh-copy);
+  color: var(--text-2);
+}
+
+.land-close {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 0 var(--space-section);
+  scroll-margin-top: calc(var(--land-nav-h) + var(--space-sm));
+}
+
+.land-close__title {
+  margin-bottom: var(--space-xs);
+}
+
+.land-close__lede {
+  margin: 0 0 var(--space-md);
+  max-width: 40ch;
+  font-size: var(--fs-lede);
+  line-height: var(--lh-copy);
+  color: var(--text-2);
+}
+
+.land-desk {
+  width: 100%;
+  height: var(--land-desk-h);
+  margin: 0;
+}
+
+.land-desk .studio {
+  height: 100%;
+  gap: var(--space-md);
+  padding: var(--space-xs);
+}
+
+.land-desk .panel {
+  overflow-x: hidden;
+  overflow-y: auto;
+  width: var(--land-panel);
+}
+
+.land-desk .panel--left .hint + .segmented {
+  margin-top: var(--space-sm);
+}
+
+.land-desk__shot {
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .land-desk .panel {
+    display: none;
+  }
+}
+
+.land-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-md) 0 var(--space-lg);
+}
+
+.land-foot__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+}
+
+.land-by {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-snug);
+  color: var(--text-3);
+  text-decoration: none;
+  border-radius: var(--r-pill);
+  outline: none;
+  user-select: none;
+  transition: color var(--d-text) var(--ease);
+}
+
+.land-by__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.land-by__lead {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.land-by__face {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 0.3em;
+  width: var(--brand-h);
+  height: var(--brand-h);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(0, -50%) scale(0.7);
+  pointer-events: none;
+  transition:
+    opacity var(--d-hover) var(--ease),
+    transform var(--d-hover) var(--ease);
+}
+
+.land-by__face img {
+  display: block;
+  width: var(--brand-h);
+  height: var(--brand-h);
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.land-by__name {
+  transition:
+    color var(--d-text) var(--ease),
+    transform var(--d-hover) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .land-by:hover {
+    color: var(--text);
+  }
+
+  .land-by:hover .land-by__name {
+    color: var(--text);
+    transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+    transition-delay: 50ms;
+  }
+
+  .land-by:hover .land-by__face {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+    transition-delay: 40ms;
+  }
+}
+
+.land-by:focus-visible {
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--border-strong);
+}
+
+.land-by:focus-visible .land-by__name {
+  color: var(--text);
+  transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+}
+
+.land-by:focus-visible .land-by__face {
+  opacity: 1;
+  transform: translate(0, -50%) scale(1);
+}
+
+.land-foot__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2xs);
+}
+
+.land .coffee {
+  margin: 0;
+  height: var(--control-h);
+  padding: 0 var(--space-sm);
+  background: transparent;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  transition:
+    color var(--d-text) var(--ease),
+    box-shadow var(--d-hover) var(--ease),
+    transform var(--d-press) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .land .coffee:hover {
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--text-3);
+  }
+}
+
+.land .coffee:active {
+  transform: scale(0.96);
+}
+
+.land .coffee:focus-visible {
+  color: var(--text);
+  box-shadow:
+    inset 0 0 0 1px var(--border-strong),
+    0 0 0 1px var(--bg),
+    0 0 0 3px var(--border-strong);
+}
+
+.land-foot p {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+@media (max-width: 560px) {
+  .land-nav .btn--primary {
+    padding: 0 var(--pad-control);
+  }
+
+  .land-hero__title {
+    margin-bottom: var(--space-md);
+  }
+
+  .land-how__play {
+    grid-template-columns: 1fr;
+  }
+
+  .land-how__demo {
+    order: 0;
+    position: static;
+  }
+
+  .land-step {
+    grid-template-columns: var(--space-lg) 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-by__face,
+  .land-by:hover .land-by__face,
+  .land-by:focus-visible .land-by__face {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+    transition: none;
+  }
+
+  .land-by__name,
+  .land-by:hover .land-by__name,
+  .land-by:focus-visible .land-by__name {
+    transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+    transition: none;
+  }
+
+  .land-film:active,
+  .land-step:active,
+  .land .coffee:active {
+    transform: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.land) {
+    scroll-behavior: smooth;
+  }
+}
