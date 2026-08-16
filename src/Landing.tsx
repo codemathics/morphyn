@@ -357,8 +357,9 @@ export function Landing() {
           <div className="land-nav__actions">
             <ThemeToggle theme={theme} onToggle={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} />
             <a className="btn btn--primary" href={STUDIO}>
-              open the studio
+              open morphyn
             </a>
+            <BuyCoffee variant="corner" />
           </div>
         </div>
       </header>
@@ -375,12 +376,11 @@ export function Landing() {
           </p>
           <div className="land-hero__cta">
             <a className="btn btn--primary" href={STUDIO}>
-              open the studio
+              open morphyn
             </a>
             <a className="btn" href="#how">
               how it works
             </a>
-            <BuyCoffee />
           </div>
 
           <div className="land-hero__stage" data-wide={sample === 'billing' ? 'true' : 'false'}>
@@ -439,7 +439,7 @@ export function Landing() {
           </a>
         </div>
         <div className="land-foot__meta">
-          <BuyCoffee />
+          <BuyCoffee variant="button" />
           <p>before, after, film.</p>
         </div>
       </footer>

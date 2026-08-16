@@ -85,7 +85,7 @@ export function StudioDesk({
       padding: sample === 'logos' ? 0.16 : 0.12,
       cardRadius: sample === 'logos' ? 28 : 16,
       showLabels: false,
-      showProgress: true,
+      showProgress: false,
     }),
     [sample, theme],
   )
@@ -160,7 +160,6 @@ export function StudioDesk({
               placeholder="figma.com/design/…?node-id=1-234"
               value={beforeUrl}
               settled={false}
-              invite
               onChange={setBeforeUrl}
             />
             <FrameField
