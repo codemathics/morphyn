@@ -52,7 +52,11 @@ USER pwuser
 ENV NODE_ENV=production
 ENV MORPH_SERVE_STATIC=1
 ENV MORPH_SERVER_HOST=0.0.0.0
+# pnpm 11+ asks to purge node_modules when it thinks the store drifted.
+# that prompt has no tty on fly and kills the process. CI skips it.
+# start via the local tsx binary so corepack cannot download a newer pnpm.
+ENV CI=true
 
 EXPOSE 5310
 
-CMD ["pnpm", "exec", "tsx", "server/index.ts"]
+CMD ["./node_modules/.bin/tsx", "server/index.ts"]

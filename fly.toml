@@ -12,6 +12,7 @@ primary_region = "sjc"
   NODE_ENV = "production"
   MORPH_SERVE_STATIC = "1"
   MORPH_SERVER_HOST = "0.0.0.0"
+  CI = "true"
 
 [http_service]
   internal_port = 5310
