@@ -12,6 +12,7 @@ import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { oauthConfig, parseCookies, readSession, setCookie } from './auth'
 import { CONTAINERS, LIMITS, type Container, type ExportRequest } from './export'
+import { listenPort, servesStatic } from './static'
 
 /* -------------------------------------------------------------------- origin */
 
@@ -47,13 +48,23 @@ function isLoopback(hostname: string): boolean {
  * read access to anything this machine can reach: cloud instance metadata, an
  * internal admin service, any intranet host, delivered back as video.
  *
- * MORPH_RENDER_ORIGIN exists for a deployment that serves the app somewhere
- * other than its public origin. Otherwise it is the public origin when one is
- * configured, and loopback when it is not.
+ * MORPH_RENDER_ORIGIN overrides the navigation target. Unset, production
+ * (same process serves the SPA) uses loopback on this server's port. Dev
+ * uses the public origin when OAuth is configured, otherwise Vite's port.
  */
 export function renderOrigin(): string {
-  const configured = process.env.MORPH_RENDER_ORIGIN?.trim() || oauthConfig()?.origin
-  const parsed = configured ? parseOrigin(configured) : null
+  const configured = process.env.MORPH_RENDER_ORIGIN?.trim()
+  const fromEnv = configured ? parseOrigin(configured) : null
+  if (fromEnv) return fromEnv
+
+  // Same-process production: Chromium talks to this server on loopback rather
+  // than hairpinning through the public hostname (HTTPS, DNS, the edge).
+  if (servesStatic()) {
+    return `http://127.0.0.1:${listenPort()}`
+  }
+
+  const published = oauthConfig()?.origin
+  const parsed = published ? parseOrigin(published) : null
   if (parsed) return parsed
   // 127.0.0.1 literally rather than localhost: localhost resolves to ::1 first
   // on macOS and the dev server binds IPv4 only, so the name would cost every
@@ -69,18 +80,29 @@ export function renderOrigin(): string {
  * cheap way to defeat this kind of check.
  */
 export function ownOrigins(): string[] {
-  const own = renderOrigin()
-  if (oauthConfig()) return [own]
+  const own = new Set<string>([renderOrigin()])
 
-  const url = new URL(own)
-  if (!isLoopback(url.hostname)) return [own]
+  // The browser's Origin is the public hostname. Playwright's navigation is
+  // loopback when this process also serves the SPA. Both have to count as us.
+  const published = oauthConfig()?.origin
+  const publishedOrigin = published ? parseOrigin(published) : null
+  if (publishedOrigin) own.add(publishedOrigin)
 
-  // localhost, 127.0.0.1 and [::1] are the same server in local mode, and which
-  // one appears in window.location.origin is the browser's choice, not the
-  // app's. All three have to be acceptable or the studio cannot start an export
-  // it is plainly entitled to start.
-  const port = url.port ? `:${url.port}` : ''
-  return ['127.0.0.1', 'localhost', '[::1]'].map((host) => `${url.protocol}//${host}${port}`)
+  if (!oauthConfig()) {
+    const url = new URL(renderOrigin())
+    if (isLoopback(url.hostname)) {
+      // localhost, 127.0.0.1 and [::1] are the same server in local mode, and
+      // which one appears in window.location.origin is the browser's choice,
+      // not the app's. All three have to be acceptable or the studio cannot
+      // start an export it is plainly entitled to start.
+      const port = url.port ? `:${url.port}` : ''
+      for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
+        own.add(`${url.protocol}//${host}${port}`)
+      }
+    }
+  }
+
+  return [...own]
 }
 
 export function isOwnOrigin(value: string): boolean {

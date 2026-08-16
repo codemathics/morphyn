@@ -79,6 +79,12 @@ Two modes, chosen by whether OAuth is configured.
 
 Sessions are AES-256-GCM sealed into an `HttpOnly` cookie rather than a server-side store, so the API can run as several stateless instances and a restart does not sign anyone out. Scene caching is keyed by Figma user id, so two accounts never share a cached frame.
 
+## Deploy
+
+One Docker image serves `/api` and the built spa. See [DEPLOY.md](DEPLOY.md). Fly is the intended host (`fly.toml` is in the repo). Set `FIGMA_CLIENT_ID`, `FIGMA_CLIENT_SECRET`, `PUBLIC_ORIGIN`, and `SESSION_SECRET` on the host. Do not bake them into the image.
+
+The Figma callback is `${PUBLIC_ORIGIN}/api/auth/figma/callback`. The Figma app stays in draft until you publish it.
+
 ## Known limits
 
 Surfaced in the UI rather than hidden:

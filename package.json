@@ -9,6 +9,7 @@
     "dev:server": "tsx watch server/index.ts",
     "dev:web": "vite",
     "build": "tsc -b && vite build",
+    "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc --noEmit",
     "qa": "tsx scripts/contact-sheet.ts",
     "smoke": "tsx scripts/export-smoke.ts",

@@ -1,0 +1,26 @@
+# Keep the image context to product source. Secrets, git, and local aids
+# must not reach a build.
+
+node_modules
+dist
+.git
+.github
+.cursor
+.claude
+exports
+qa
+
+# Never bake credentials. Hosts inject these at runtime.
+.env
+.env.*
+!.env.example
+
+# Local design-annotation aid. Dev-only; must not enter the image context.
+**/agentation
+**/.agentation
+node_modules/agentation
+
+.DS_Store
+*.tsbuildinfo
+*.log
+agent-transcripts

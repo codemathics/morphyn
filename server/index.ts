@@ -24,6 +24,7 @@ import {
 import { normalizeScene } from './normalize'
 import { cancelExport, getJob, publicJob, startExport } from './export'
 import { claimOwner, currentOwner, requestOriginOk, validateExport } from './exportGuard'
+import { distDir, handleStatic, listenHost, listenPort, servesStatic } from './static'
 import type { Scene } from '../src/engine/types'
 
 /**
@@ -56,10 +57,7 @@ function loadLocalEnv(): void {
 
 loadLocalEnv()
 
-// Deliberately not PORT: dev tooling injects that for the web server, and both
-// processes silently binding the same number (one on IPv4, one on IPv6) makes
-// the API proxy fail in a way that looks like a network error.
-const PORT = Number(process.env.MORPH_SERVER_PORT ?? 5310)
+const PORT = listenPort()
 
 const sceneCache = new Map<string, { scene: Scene; at: number }>()
 const CACHE_TTL = 5 * 60 * 1000
@@ -460,23 +458,34 @@ const server = createServer((req, res) => {
   if (req.method === 'GET' && handleFile(url, req, res)) return
 
   const handler = routes[key]
-  if (!handler) return json(res, 404, { error: `No route for ${key}` })
+  if (handler) {
+    handler(req, res).catch((err: unknown) => {
+      const raw = err instanceof Error ? err.message : String(err)
+      const message = withoutPaths(raw)
+      const status =
+        err instanceof AuthError || err instanceof RequestError ? err.status : 500
+      console.error(`[${key}]`, raw)
+      if (res.headersSent) {
+        // The client already has a status line; the only honest move left is to
+        // drop the socket so it sees a broken response rather than a truncated
+        // body it would parse as valid.
+        res.destroy()
+        return
+      }
+      json(res, status, { error: message })
+    })
+    return
+  }
 
-  handler(req, res).catch((err: unknown) => {
-    const raw = err instanceof Error ? err.message : String(err)
-    const message = withoutPaths(raw)
-    const status =
-      err instanceof AuthError || err instanceof RequestError ? err.status : 500
-    console.error(`[${key}]`, raw)
-    if (res.headersSent) {
-      // The client already has a status line; the only honest move left is to
-      // drop the socket so it sees a broken response rather than a truncated
-      // body it would parse as valid.
-      res.destroy()
-      return
-    }
-    json(res, status, { error: message })
-  })
+  // /api stays JSON even when the SPA fallback is on, so a typo does not
+  // return the landing page and look like a successful HTML response.
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+    return json(res, 404, { error: `No route for ${key}` })
+  }
+
+  if (handleStatic(url, req, res)) return
+
+  json(res, 404, { error: `No route for ${key}` })
 })
 
 // A studio server that dies mid-request leaves the browser with nothing but a
@@ -493,10 +502,12 @@ process.on('unhandledRejection', (reason) => {
 server.requestTimeout = 180_000
 server.headersTimeout = 190_000
 
-// Loopback locally; a container has to bind every interface to be reachable.
-const HOST = process.env.MORPH_SERVER_HOST ?? '127.0.0.1'
+const HOST = listenHost()
 
 server.listen(PORT, HOST, () => {
   console.log(`morphyn server  http://${HOST}:${PORT}`)
+  if (servesStatic()) {
+    console.log(`  static: ${distDir()}`)
+  }
   console.log(oauthConfig() ? '  auth: Figma OAuth' : '  auth: local personal access token')
 })

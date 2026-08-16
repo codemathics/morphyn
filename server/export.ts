@@ -146,6 +146,7 @@ export function publicJob(job: ExportJob): PublicJob {
   return { id, status, progress, error, startedAt, finishedAt, frames, bytes, notes }
 }
 
+/** In-process only. A restart forgets every job; see DEPLOY.md. */
 const jobs = new Map<string, ExportJob>()
 
 interface Running {
