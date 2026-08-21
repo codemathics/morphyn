@@ -4,25 +4,19 @@ paste a before and an after figma frame. get a choreographed transition film you
 
 it reads the **real layer tree** from both frames via the figma rest api - geometry, paints, gradients, vector paths, effects, type - works out what became what, and animates the difference. nothing is screenshotted.
 
-live: [morphyn.fly.dev](https://morphyn.fly.dev) (marketing `/`, studio `/studio`).
+live: [morphyn.fly.dev](https://morphyn.fly.dev). landing at `/`, studio at `/studio`.
 
-the marketing page is a separate repo, consumed here as the `site/` submodule. the landing ships a built-in demo clip so you can see the motion without a token. generating from live figma frames and exporting a file need the local node server (or a deployed server with oauth).
+the landing plays a built-in demo without a token. generating from live figma frames and exporting a file need the local node server (or a deployed server with oauth).
 
 ## run locally
 
 you need [pnpm](https://pnpm.io), node 22+, and [ffmpeg](https://ffmpeg.org) on your `PATH` (export uses it).
 
 ```bash
-git clone --recurse-submodules git@github.com:codemathics/morphyn.git
+git clone git@github.com:codemathics/morphyn.git
 cd morphyn
 pnpm install
 pnpm dev          # landing at http://localhost:5300 · studio at /studio
-```
-
-if you already cloned without submodules:
-
-```bash
-git submodule update --init --recursive
 ```
 
 for live frames, put a figma personal access token in `~/.figma-token` or `FIGMA_TOKEN`. it stays server-side and never reaches the bundle.
@@ -31,27 +25,14 @@ in figma: right-click a frame, then **copy link to selection**. both links need 
 
 to run in hosted mode, where each visitor connects their own figma account, set `FIGMA_CLIENT_ID`, `FIGMA_CLIENT_SECRET`, and `PUBLIC_ORIGIN`. see `.env.example`. the personal access token is ignored once oauth is configured, so a deployed server never acts as whoever deployed it.
 
-## marketing page
+## where to edit
 
-`/` is not copied into this tree. it lives in [morphyn-site](https://github.com/codemathics/morphyn-site) and is mounted at `site/`. fly still serves `/` from that package and `/studio` from this app.
+- `src/engine/` - match, choreograph, timeline, colour. this is the morph.
+- `src/render/` - film, stage, paints, fonts. this is what you see and export.
+- `src/ui/` and `src/App.tsx` - studio chrome.
+- `server/` - figma fetch, normalize, oauth, export.
 
-the page imports film, motion, and chrome through `morphyn/host` (`src/site-host.ts`). that is why a site-only clone cannot typecheck or run by itself.
-
-### bump after a website change
-
-```bash
-# in morphyn-site
-git push origin main
-
-# in this repo
-git submodule update --remote site
-git add site
-git commit -m "bump the marketing page"
-```
-
-`update --remote` follows `site` on `main` as recorded in `.gitmodules`. to pin a tag, checkout that tag inside `site/` and commit the gitlink.
-
-the submodule url is the relative sibling `../morphyn-site`, so a github clone of this repo fetches `codemathics/morphyn-site`. a fly deploy from a local checkout must run with `site/` populated (`git submodule update --init`) or the image has no landing.
+new here? see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## how it works
 
@@ -88,9 +69,13 @@ frames are captured deterministically - the browser is asked for frame n and wai
 
 renders land in `exports/`.
 
+jobs live in an in-memory map and files sit on the local disk. a process restart drops in-flight work. that is fine for one box; redis and object storage are the next pass if a restart would hurt.
+
 ## qa
 
 ```bash
+pnpm typecheck
+pnpm build
 pnpm qa                       # contact sheet of the demo transition
 pnpm qa <beforeUrl> <afterUrl>  # ...of real figma frames
 pnpm smoke [mp4|gif|webm|prores]  # full export path
@@ -111,6 +96,23 @@ two modes, chosen by whether oauth is configured.
 
 sessions are aes-256-gcm sealed into an `HttpOnly` cookie rather than a server-side store, so the api can run as several stateless instances and a restart does not sign anyone out. scene caching is keyed by figma user id, so two accounts never share a cached frame.
 
+## file structure
+
+```
+morphyn/
+├── src/
+│   ├── App.tsx              # studio shell
+│   ├── engine/              # match, choreograph, timeline, colour, path
+│   ├── render/              # Film, Stage, paints, fonts
+│   ├── ui/                  # panels, fields, overlays
+│   ├── site-host.ts         # what the landing is allowed to import
+│   └── main.tsx             # `/` landing, `/studio` app, `/render` exporter
+├── server/                  # figma, normalize, oauth, export, static spa
+├── site/                    # vendored marketing page (see docs/marketing-page.md)
+├── scripts/                 # qa contact sheet, export smoke, oauth roundtrip
+└── docs/
+```
+
 ## deploy
 
 one docker image serves `/api` and the built spa. see [DEPLOY.md](DEPLOY.md). fly is the intended host (`fly.toml` is in the repo). set `FIGMA_CLIENT_ID`, `FIGMA_CLIENT_SECRET`, `PUBLIC_ORIGIN`, and `SESSION_SECRET` on the host. do not bake them into the image.
@@ -125,6 +127,10 @@ surfaced in the ui rather than hidden:
 - **masks** are skipped. flatten them in figma for exact output.
 - **rotated radial gradients** draw on their axis-aligned bounds - css radial gradients can't rotate. rare in product ui.
 - **vector paths** tween when the two shapes share a command structure, and crossfade when they don't. arbitrary path morphing needs point correspondence.
+
+## marketing page
+
+`site/` is a committed copy of the landing. bump it from morphyn-site when that page changes. see [docs/marketing-page.md](docs/marketing-page.md).
 
 ## license
 

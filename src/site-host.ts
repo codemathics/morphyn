@@ -1,10 +1,10 @@
 /**
  * Host surface the marketing page imports when it is bundled inside this app.
  *
- * The page lives in the `site/` submodule (the morphyn-site repo). It cannot
- * ship a second copy of the engine, so this module is the only way it reaches
- * film, motion, and chrome. Keep the export list to what the page actually
- * uses; widening it is a contract change.
+ * The page is the vendored copy in `site/` (source of truth: morphyn-site).
+ * It cannot ship a second copy of the engine, so this module is the only way
+ * it reaches film, motion, and chrome. Keep the export list to what the page
+ * actually uses; widening it is a contract change.
  */
 
 export { PRESETS, buildTimeline, type MotionConfig, type PresetName } from './engine/choreograph'
