@@ -16,7 +16,8 @@
 #
 # Optional: MORPH_SERVER_HOST (defaults to 0.0.0.0 here), PORT / MORPH_SERVER_PORT,
 # MORPH_RENDER_ORIGIN (defaults to http://127.0.0.1:$PORT when serving static),
-# FIGMA_OAUTH_SCOPES, MORPH_EXPORT_TIMEOUT_MS, MORPH_EXPORT_MAX_ACTIVE.
+# FIGMA_OAUTH_SCOPES, MORPH_EXPORT_TIMEOUT_MS, MORPH_EXPORT_MAX_ACTIVE,
+# CLARITY_PROJECT_ID (microsoft clarity, landing and /studio only).
 
 FROM mcr.microsoft.com/playwright:v1.62.1-jammy
 

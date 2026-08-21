@@ -1,6 +1,6 @@
 # morphyn on fly. one process serves /api and the built spa.
 # secrets stay on the host: FIGMA_CLIENT_ID, FIGMA_CLIENT_SECRET,
-# PUBLIC_ORIGIN, SESSION_SECRET. do not put them here.
+# PUBLIC_ORIGIN, SESSION_SECRET, CLARITY_PROJECT_ID. do not put them here.
 
 app = "morphyn"
 primary_region = "sjc"
