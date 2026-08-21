@@ -290,7 +290,7 @@ export function App() {
   const [theme, setTheme] = useTheme()
 
   useEffect(() => {
-    document.title = 'studio · morphyn'
+    document.title = 'morphyn studio'
   }, [])
   const [preset, setPreset] = useState<PresetName>('soft')
   const [overrides, setOverrides] = useState<Partial<MotionConfig>>({})
