@@ -7,7 +7,7 @@
  * /api is never swallowed by the fallback.
  */
 
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
@@ -81,6 +81,35 @@ function forbidden(abs: string): boolean {
     .some((part) => part === '.env' || part.startsWith('.env.') || part === '.git')
 }
 
+function isRenderPath(pathname: string): boolean {
+  return pathname === '/render' || pathname.startsWith('/render/')
+}
+
+/**
+ * Microsoft Clarity tag. Injected at request time from CLARITY_PROJECT_ID
+ * so a fly secret is enough. Never on /render: that route is the exporter's
+ * film, and recordings of it would be noise.
+ */
+function applyClarity(html: string, pathname: string): string {
+  const id = process.env.CLARITY_PROJECT_ID?.trim()
+  if (!id || !/^[a-z0-9]+$/i.test(id)) return html
+  if (isRenderPath(pathname)) return html
+  if (html.includes('www.clarity.ms/tag/')) return html
+  const snippet = `<script>
+(function(){
+  var host = location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') return;
+  var i = ${JSON.stringify(id)};
+  (function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+  })(window, document, "clarity", "script", i);
+})();
+</script>`
+  return html.replace('</head>', `${snippet}\n  </head>`)
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body)
   res.writeHead(status, {
@@ -137,17 +166,29 @@ export function handleStatic(url: URL, req: IncomingMessage, res: ServerResponse
   const ext = extname(file).toLowerCase()
   const type = MIME[ext] ?? 'application/octet-stream'
   const hashedAsset = file.startsWith(resolve(DIST, 'assets') + sep)
+
+  if (ext === '.html') {
+    const html = applyClarity(readFileSync(file, 'utf8'), pathname)
+    const body = Buffer.from(html)
+    res.writeHead(200, {
+      'content-type': type,
+      'content-length': body.length,
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'no-cache',
+    })
+    if (req.method !== 'HEAD') res.end(body)
+    else res.end()
+    return true
+  }
+
   const stat = statSync(file)
   res.writeHead(200, {
     'content-type': type,
     'content-length': stat.size,
     'x-content-type-options': 'nosniff',
-    'cache-control':
-      ext === '.html'
-        ? 'no-cache'
-        : hashedAsset
-          ? 'public, max-age=31536000, immutable'
-          : 'public, max-age=3600',
+    'cache-control': hashedAsset
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=3600',
   })
   if (req.method === 'HEAD') {
     res.end()

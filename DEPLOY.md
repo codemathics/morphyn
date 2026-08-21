@@ -46,6 +46,7 @@ your plan admins can sign in. strangers need a published app.
 | `MORPH_EXPORT_MAX_ACTIVE` | 4 | concurrent renders on the box |
 | `MORPH_EXPORT_MAX_ACTIVE_PER_OWNER` | 2 | per signed-in user |
 | `MORPH_EXPORT_RETENTION_MS` | 6 hours | how long a finished file stays downloadable |
+| `CLARITY_PROJECT_ID` | unset | microsoft clarity. landing and `/studio` only. never `/render`. |
 
 ## restart caveat
 
