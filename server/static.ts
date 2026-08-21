@@ -108,9 +108,10 @@ function applySocialMeta(html: string, pathname: string): string {
   const origin = publicOrigin()
   const studio = isStudioPath(pathname)
   const page = studio ? `${origin}/studio` : `${origin}/`
-  const title = studio ? 'studio · morphyn' : 'morphyn'
+  const title = studio ? 'morphyn studio' : 'morphyn'
   const image = `${origin}/og.png`
   let next = html
+  next = next.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
   next = next.replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${page}" />`)
   next = setMeta(next, 'property', 'og:title', title)
   next = setMeta(next, 'property', 'og:url', page)
