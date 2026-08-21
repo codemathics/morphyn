@@ -113,7 +113,6 @@
   --d-rim: 2.8s;
   --rim-stroke: 1.5px;
   --rim-outset: 0px;
-  --rim-soften: 0.55px;
   --dock-inset: 8px;
   --dock-clear: 40px;
   /* Confirm overlay. Enter can spring; exit is shorter so cancel feels decided. */
@@ -921,10 +920,9 @@ body.render-host {
 
 /*
  * Even stroke around the before field. Rejected: a rotating conic behind the
- * input (angle stretches on the long edges, drop-shadow leaked inside) and a
- * box-shadow only on the top (a smear, not a traveler). The bead is a short
- * dash on a rounded-rect path, so width and brightness stay constant through
- * the caps. pathLength is 100, so dash values are a percent of the perimeter.
+ * input (angle stretches on the long edges) and a nested-dash fade (a snapped
+ * tail). The bead is a short dash on a rounded-rect path, so width stays
+ * constant through the caps. Dash lengths are pixels of the measured perimeter.
  */
 .field__rim {
   position: absolute;
@@ -944,13 +942,7 @@ body.render-host {
   stroke-width: var(--rim-stroke);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: var(--rim-bead) var(--rim-gap);
-  stroke-dashoffset: var(--rim-inset);
-  opacity: var(--rim-opacity);
-}
-
-.field__rim-stroke:nth-child(-n + 3) {
-  filter: blur(var(--rim-soften));
+  stroke-dasharray: var(--rim-bead) calc(var(--rim-len) - var(--rim-bead));
 }
 
 .field--invite .field__rim {
@@ -964,28 +956,16 @@ body.render-host {
 }
 
 @keyframes field-rim-travel {
-  from {
-    stroke-dashoffset: var(--rim-inset);
-  }
   to {
-    stroke-dashoffset: calc(var(--rim-inset) - var(--rim-len));
+    stroke-dashoffset: calc(-1 * var(--rim-len));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .field--invite .field__rim-stroke {
     animation: none;
-  }
-
-  .field--invite .field__rim-stroke:not(:last-child) {
-    display: none;
-  }
-
-  .field--invite .field__rim-stroke:last-child {
     stroke-dasharray: none;
     stroke: color-mix(in srgb, var(--accent-line) 50%, transparent);
-    opacity: 1;
-    filter: none;
   }
 }
 

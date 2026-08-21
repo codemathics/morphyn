@@ -1,12 +1,11 @@
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Landing } from '@morphyn/site'
 import { App } from './App'
-import { Landing } from './Landing'
 import { RenderHost } from './RenderHost'
 import { applyTheme, readTheme } from './theme'
 import { routeOf } from './base'
 import './styles.css'
-import './landing.css'
 
 // Commit the stored theme before the first paint so a light choice does not
 // flash the default dark canvas on the way in.

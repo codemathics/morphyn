@@ -4,6 +4,8 @@ one docker image, one process: the node server serves `/api` and the built spa
 (`/`, `/studio`, `/render`). playwright loads `/render` on that same origin.
 dev is unchanged: vite on 5300, api on 5310.
 
+the marketing page is the `site/` submodule. `docker build` and `fly deploy` from a checkout that has not run `git submodule update --init` will produce an image with no landing.
+
 fly and railway both run this dockerfile. fly is the better first host: 4k
 exports hold a chromium and an ffmpeg for minutes, and fly's machines are
 built for long requests. railway works if you raise the http timeout and give
