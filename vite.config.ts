@@ -1,3 +1,4 @@
+import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -13,6 +14,12 @@ function publicBase(): string {
 export default defineConfig({
   base: publicBase(),
   plugins: [react()],
+  resolve: {
+    alias: {
+      'morphyn/host': fileURLToPath(new URL('./src/site-host.ts', import.meta.url)),
+      '@morphyn/site': fileURLToPath(new URL('./site/src', import.meta.url)),
+    },
+  },
   server: {
     // Pinned, because the default 'localhost' resolves to ::1 first on macOS
     // and then binds IPv6 loopback only. Browsers and curl fall back to IPv4

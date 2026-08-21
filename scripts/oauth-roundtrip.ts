@@ -313,6 +313,8 @@ async function startApp(env: Record<string, string>, publicOrigin?: string): Pro
       FIGMA_CLIENT_SECRET: CLIENT_SECRET,
       SESSION_SECRET,
       PUBLIC_ORIGIN: publicOrigin ?? origin,
+      // Keep this script API-only even if the parent shell is in production.
+      MORPH_SERVE_STATIC: '0',
       ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],

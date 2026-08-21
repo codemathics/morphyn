@@ -8,16 +8,27 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { PRESETS, buildTimeline, type MotionConfig, type PresetName } from '../engine/choreograph'
-import { sampleScenes, type DemoSample } from '../engine/demo'
-import { makeLoop } from '../engine/timeline'
-import { DEFAULT_FILM, Film, filmSize, type FilmConfig } from '../render/Film'
-import type { Theme } from '../theme'
-import { appPath } from '../base'
-import { FrameField } from './FrameField'
-import { PresetPreview } from './PresetPreview'
-import { Section, Segmented, Slider } from './controls'
-import { Wordmark } from './Wordmark'
+import {
+  PRESETS,
+  buildTimeline,
+  type MotionConfig,
+  type PresetName,
+  sampleScenes,
+  type DemoSample,
+  makeLoop,
+  DEFAULT_FILM,
+  Film,
+  filmSize,
+  type FilmConfig,
+  type Theme,
+  appPath,
+  FrameField,
+  PresetPreview,
+  Section,
+  Segmented,
+  Slider,
+  Wordmark,
+} from 'morphyn/host'
 
 const STUDIO = appPath('/studio')
 

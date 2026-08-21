@@ -38,14 +38,8 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 
 RUN pnpm build \
-  && rm -rf node_modules/agentation \
   && mkdir -p exports \
   && chown -R pwuser:pwuser /app
-
-# agentation is a local design-annotation aid. it is a devDependency and is
-# tree-shaken from the SPA, but it must not remain in a deployed image even
-# as unused node_modules: the exporter screenshots /render, and a toolbar
-# package does not belong on a public host.
 
 USER pwuser
 

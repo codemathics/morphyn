@@ -4,6 +4,8 @@ one docker image, one process: the node server serves `/api` and the built spa
 (`/`, `/studio`, `/render`). playwright loads `/render` on that same origin.
 dev is unchanged: vite on 5300, api on 5310.
 
+the landing is vendored in `site/` and ships with a normal clone. see [docs/marketing-page.md](docs/marketing-page.md) if you are updating that page.
+
 fly and railway both run this dockerfile. fly is the better first host: 4k
 exports hold a chromium and an ffmpeg for minutes, and fly's machines are
 built for long requests. railway works if you raise the http timeout and give

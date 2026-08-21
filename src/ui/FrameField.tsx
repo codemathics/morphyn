@@ -22,32 +22,17 @@ function writeRimClicks(n: number) {
 }
 
 /**
- * Soft comet on the before-field path.
+ * Even invite stroke on the before-field path.
  *
- * Dash lengths are pixels of the measured perimeter. CSS stroke-dasharray
- * ignores pathLength, so a 34/66 pair became a 34px repeating block.
- * Layout size (offsetWidth) is used, never getBoundingClientRect: a parent
- * scale would shrink the path and leave the right cap empty.
- *
- * Layers share one leading edge. The longest is the faint tail, the shortest
- * is the bright head, so both ends dissolve instead of snapping off.
+ * A short dash travels a rounded-rect, so width stays constant through the
+ * caps. Rejected: a rotating conic (fat on the long edges) and a nested-dash
+ * fade (a snapped tail). CSS stroke-dasharray ignores pathLength, so the
+ * bead is pixels of the measured perimeter. Layout size (offsetWidth) is
+ * used, never getBoundingClientRect: a parent scale would shrink the path.
  */
-const RIM_LAYERS = [
-  { dash: 34, opacity: 0.07 },
-  { dash: 26, opacity: 0.12 },
-  { dash: 19, opacity: 0.2 },
-  { dash: 13, opacity: 0.34 },
-  { dash: 8, opacity: 0.52 },
-  { dash: 4.4, opacity: 0.74 },
-  { dash: 2.2, opacity: 0.92 },
-  { dash: 1, opacity: 1 },
-] as const
-
-const RIM_TAIL = RIM_LAYERS[0].dash
-
 function FieldRim() {
   const svgRef = useRef<SVGSVGElement>(null)
-  const [box, setBox] = useState({ w: 0, h: 0, r: 12, len: 0 })
+  const [box, setBox] = useState({ w: 0, h: 0, r: 12, len: 0, bead: 0 })
 
   useLayoutEffect(() => {
     const shell = svgRef.current?.parentElement
@@ -68,7 +53,7 @@ function FieldRim() {
       const rh = Math.max(0, h - stroke)
       const rr = Math.max(0, r - pad)
       const len = 2 * (rw - 2 * rr) + 2 * (rh - 2 * rr) + 2 * Math.PI * rr
-      setBox({ w, h, r, len })
+      setBox({ w, h, r, len, bead: len * 0.09 })
     }
     read()
     const ro = new ResizeObserver(read)
@@ -90,29 +75,23 @@ function FieldRim() {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {box.w > 4 && box.len > 0
-        ? RIM_LAYERS.map((layer, i) => (
-            <rect
-              key={i}
-              className="field__rim-stroke"
-              x={pad}
-              y={pad}
-              width={Math.max(0, box.w - stroke)}
-              height={Math.max(0, box.h - stroke)}
-              rx={Math.max(0, box.r - pad)}
-              ry={Math.max(0, box.r - pad)}
-              style={
-                {
-                  '--rim-len': `${box.len}`,
-                  '--rim-bead': `${(layer.dash / 100) * box.len}`,
-                  '--rim-gap': `${box.len - (layer.dash / 100) * box.len}`,
-                  '--rim-inset': `${((layer.dash - RIM_TAIL) / 100) * box.len}`,
-                  '--rim-opacity': `${layer.opacity}`,
-                } as CSSProperties
-              }
-            />
-          ))
-        : null}
+      {box.w > 4 && box.len > 0 ? (
+        <rect
+          className="field__rim-stroke"
+          x={pad}
+          y={pad}
+          width={Math.max(0, box.w - stroke)}
+          height={Math.max(0, box.h - stroke)}
+          rx={Math.max(0, box.r - pad)}
+          ry={Math.max(0, box.r - pad)}
+          style={
+            {
+              '--rim-len': `${box.len}`,
+              '--rim-bead': `${box.bead}`,
+            } as CSSProperties
+          }
+        />
+      ) : null}
     </svg>
   )
 }

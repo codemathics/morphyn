@@ -15,12 +15,6 @@ qa
 .env.*
 !.env.example
 
-# Local design-annotation aid. Dev-only; must not enter the image context.
-**/agentation
-**/.agentation
-node_modules/agentation
-
 .DS_Store
 *.tsbuildinfo
 *.log
-agent-transcripts

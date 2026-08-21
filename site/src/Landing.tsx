@@ -8,18 +8,34 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { PRESETS, buildTimeline, type MotionConfig } from './engine/choreograph'
-import { framesScenes, sampleScenes, skeletonScenes, type DemoSample } from './engine/demo'
-import { EASING } from './engine/easing'
-import { makeLoop, sampleLoop } from './engine/timeline'
-import { DEFAULT_FILM, Film, filmSize, type FilmConfig } from './render/Film'
-import { useReducedMotion, useTheme, type Theme } from './theme'
-import { Segmented } from './ui/controls'
-import { BuyCoffee } from './ui/BuyCoffee'
-import { PresetPreview } from './ui/PresetPreview'
-import { StudioDesk } from './ui/StudioDesk'
-import { ThemeToggle, Wordmark } from './ui/Wordmark'
-import { appPath, asset } from './base'
+import {
+  PRESETS,
+  buildTimeline,
+  type MotionConfig,
+  framesScenes,
+  sampleScenes,
+  skeletonScenes,
+  type DemoSample,
+  EASING,
+  makeLoop,
+  sampleLoop,
+  DEFAULT_FILM,
+  Film,
+  filmSize,
+  type FilmConfig,
+  useReducedMotion,
+  useTheme,
+  type Theme,
+  Segmented,
+  BuyCoffee,
+  PresetPreview,
+  ThemeToggle,
+  Wordmark,
+  appPath,
+  asset,
+} from 'morphyn/host'
+import { StudioDesk } from './StudioDesk'
+import './landing.css'
 
 const STUDIO = appPath('/studio')
 
