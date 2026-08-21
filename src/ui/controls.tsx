@@ -6,7 +6,7 @@
  * hands the whole interaction to an OS dialog that ignores the design.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 
@@ -21,6 +21,30 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
  * Flat rather than a card: these already sit inside a panel, and a filled
  * container inside a filled container is the boxes-in-boxes tell.
  */
+const AccordionContext = createContext<{
+  openId: string | null
+  setOpenId: (id: string | null) => void
+} | null>(null)
+
+/**
+ * Exclusive group for collapsible `Section`s. Opening one closes the others
+ * in this tree, so a settings rail stays one-open while navigating.
+ */
+export function Accordion({
+  defaultOpen = null,
+  children,
+}: {
+  defaultOpen?: string | null
+  children: ReactNode
+}) {
+  const [openId, setOpenId] = useState<string | null>(defaultOpen)
+  return (
+    <AccordionContext.Provider value={{ openId, setOpenId }}>
+      {children}
+    </AccordionContext.Provider>
+  )
+}
+
 export function Section({
   title,
   summary,
@@ -36,6 +60,16 @@ export function Section({
   collapsible?: boolean
   children: ReactNode
 }) {
+  const accordion = useContext(AccordionContext)
+  const exclusive = Boolean(accordion && title && collapsible)
+  const ref = useRef<HTMLDetailsElement>(null)
+  const open = exclusive ? accordion!.openId === title : defaultOpen
+
+  useLayoutEffect(() => {
+    if (!exclusive || !ref.current) return
+    if (ref.current.open !== open) ref.current.open = open
+  }, [exclusive, open])
+
   if (!title) return <section className="section">{children}</section>
 
   if (!collapsible) {
@@ -51,7 +85,19 @@ export function Section({
   }
 
   return (
-    <details className="section section--collapsible" open={defaultOpen}>
+    <details
+      ref={ref}
+      className="section section--collapsible"
+      open={open}
+      onToggle={
+        exclusive
+          ? (event) => {
+              if (event.currentTarget.open) accordion!.setOpenId(title)
+              else if (accordion!.openId === title) accordion!.setOpenId(null)
+            }
+          : undefined
+      }
+    >
       <summary className="section__head">
         <span className="section__title">{title}</span>
         {summary != null ? <span className="section__summary num">{summary}</span> : null}

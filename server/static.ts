@@ -81,6 +81,45 @@ function forbidden(abs: string): boolean {
     .some((part) => part === '.env' || part.startsWith('.env.') || part === '.git')
 }
 
+/** Live origin for absolute og/twitter urls. Crawlers ignore relative image hrefs. */
+function publicOrigin(): string {
+  return (process.env.PUBLIC_ORIGIN ?? 'https://morphyn.fly.dev').replace(/\/$/, '')
+}
+
+function isStudioPath(pathname: string): boolean {
+  return pathname === '/studio' || pathname.startsWith('/studio/')
+}
+
+function setMeta(
+  html: string,
+  kind: 'property' | 'name',
+  key: string,
+  value: string,
+): string {
+  const re = new RegExp(`<meta\\s+${kind}="${key}"\\s+content="[^"]*"\\s*/>`, 'i')
+  return html.replace(re, `<meta ${kind}="${key}" content="${value}" />`)
+}
+
+/**
+ * Point social tags at this host and this route. `/` and `/studio` share the
+ * same og image; the title and canonical url follow the page.
+ */
+function applySocialMeta(html: string, pathname: string): string {
+  const origin = publicOrigin()
+  const studio = isStudioPath(pathname)
+  const page = studio ? `${origin}/studio` : `${origin}/`
+  const title = studio ? 'studio · morphyn' : 'morphyn'
+  const image = `${origin}/og.png`
+  let next = html
+  next = next.replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${page}" />`)
+  next = setMeta(next, 'property', 'og:title', title)
+  next = setMeta(next, 'property', 'og:url', page)
+  next = setMeta(next, 'property', 'og:image', image)
+  next = setMeta(next, 'name', 'twitter:title', title)
+  next = setMeta(next, 'name', 'twitter:image', image)
+  return applyClarity(next, pathname)
+}
+
 function isRenderPath(pathname: string): boolean {
   return pathname === '/render' || pathname.startsWith('/render/')
 }
@@ -168,7 +207,7 @@ export function handleStatic(url: URL, req: IncomingMessage, res: ServerResponse
   const hashedAsset = file.startsWith(resolve(DIST, 'assets') + sep)
 
   if (ext === '.html') {
-    const html = applyClarity(readFileSync(file, 'utf8'), pathname)
+    const html = applySocialMeta(readFileSync(file, 'utf8'), pathname)
     const body = Buffer.from(html)
     res.writeHead(200, {
       'content-type': type,
