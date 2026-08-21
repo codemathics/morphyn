@@ -13,6 +13,7 @@ import { DEFAULT_FILM, FORMATS, Film, filmSize, type FilmConfig, type FilmFormat
 import { describeFont, loadFonts } from './render/fonts'
 import type { FontRef, Scene } from './engine/types'
 import {
+  Accordion,
   ColorField,
   Disclosure,
   Row,
@@ -922,8 +923,7 @@ export function App() {
         {stats ? (
           <Section
             title="What changed"
-          defaultOpen={false}
-         
+            defaultOpen={false}
             summary={stats ? `${stats.matched} morphed, ${stats.entered} added` : undefined}
           >
             <Rows>
@@ -945,7 +945,11 @@ export function App() {
         ) : null}
 
         {missingFonts.length ? (
-          <Section title="Fonts" defaultOpen={false} summary={`${missingFonts.length} substituted`}>
+          <Section
+            title="Fonts"
+            defaultOpen={false}
+            summary={`${missingFonts.length} substituted`}
+          >
             <div className="notice notice--warn">
               {missingFonts.length} face{missingFonts.length === 1 ? '' : 's'} arrived as stand-ins:{' '}
               {missingFonts.slice(0, 4).map(describeFont).join(', ')}
@@ -1191,7 +1195,11 @@ export function App() {
           <h2 className="brand__title">Settings</h2>
         </div>
 
-        <Section title="Motion" summary={`${PRESETS[preset].label} \u00b7 ${motion.morphDuration}ms`}>
+        <Accordion defaultOpen="Motion">
+        <Section
+          title="Motion"
+          summary={`${PRESETS[preset].label} \u00b7 ${motion.morphDuration}ms`}
+        >
           <PresetPreview
             preset={preset}
             playing={motionNavHovered}
@@ -1291,7 +1299,6 @@ export function App() {
         <Section
           title="Timing"
           defaultOpen={false}
-         
           summary={`${formatTime(loopDuration)} \u00b7 ${loopMode === 'return' ? 'Loop' : 'Linear'}`}
         >
           <Rows>
@@ -1351,7 +1358,6 @@ export function App() {
         <Section
           title="Frame"
           defaultOpen={false}
-         
           summary={`${film.format} \u00b7 ${size.width}\u00d7${size.height}`}
         >
           <Segmented
@@ -1459,7 +1465,11 @@ export function App() {
           </div>
         </Section>
 
-        <Section title="Export" defaultOpen={false} summary={`${container.toUpperCase()} \u00b7 ${estimatedFrames} frames`}>
+        <Section
+          title="Export"
+          defaultOpen={false}
+          summary={`${container.toUpperCase()} \u00b7 ${estimatedFrames} frames`}
+        >
           <Segmented
             label="Resolution"
             value={String(film.resolution)}
@@ -1512,6 +1522,7 @@ export function App() {
           </div>
 
         </Section>
+        </Accordion>
 
           <div className="toss exportbar">
           {/* Tossed sheet. It lives behind the button, so the arc is visible
