@@ -408,25 +408,52 @@ html:has(.land) #root {
   gap: var(--space-xs);
 }
 
-.land-by {
-  display: inline-flex;
+.land-credit {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.55em;
+  margin: 0;
   min-height: var(--control-h);
   font-size: var(--fs-small);
   font-weight: var(--fw-medium);
   letter-spacing: var(--tracking-snug);
   color: var(--text-3);
+}
+
+.land-credit__sep {
+  flex: none;
+  width: 1px;
+  height: 0.75em;
+  background: var(--text-3);
+  opacity: 0.35;
+}
+
+.land-by,
+.land-made {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: inherit;
   text-decoration: none;
   border-radius: var(--r-pill);
   outline: none;
   user-select: none;
-  transition: color var(--d-text) var(--ease);
+  white-space: nowrap;
+  transition:
+    color var(--d-text) var(--ease),
+    padding-right var(--d-hover) var(--ease);
+}
+
+.land-by {
+  --land-by-reserve: 0px;
+  padding-right: var(--land-by-reserve);
 }
 
 .land-by__copy {
   display: inline-flex;
   align-items: center;
-  gap: 0.3em;
+  gap: 0.35em;
 }
 
 .land-by__lead {
@@ -439,6 +466,7 @@ html:has(.land) #root {
   position: absolute;
   left: 100%;
   top: 50%;
+  z-index: 1;
   margin-left: 0.3em;
   width: var(--brand-h);
   height: var(--brand-h);
@@ -451,12 +479,41 @@ html:has(.land) #root {
     transform var(--d-hover) var(--ease);
 }
 
-.land-by__face img {
+.land-by__face img,
+.land-made__glyph svg {
   display: block;
+}
+
+.land-by__face img {
   width: var(--brand-h);
   height: var(--brand-h);
   object-fit: cover;
   border-radius: 50%;
+}
+
+.land-made__glyph {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.land-made__glyph svg {
+  width: 11px;
+  height: 11px;
+}
+
+.land-made__glyph:not(.land-made__glyph--link) svg {
+  width: 8px;
+  height: 12px;
+}
+
+.land-made__trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  transition: transform var(--d-hover) var(--ease);
 }
 
 .land-by__name {
@@ -466,8 +523,13 @@ html:has(.land) #root {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .land-by:hover {
+  .land-by:hover,
+  .land-made:hover {
     color: var(--text);
+  }
+
+  .land-by:hover {
+    --land-by-reserve: calc(var(--brand-h) + var(--space-xs));
   }
 
   .land-by:hover .land-by__name {
@@ -476,16 +538,70 @@ html:has(.land) #root {
     transition-delay: 50ms;
   }
 
+  .land-made:hover .land-made__trail {
+    transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+    transition-delay: 50ms;
+  }
+
+  .land-made:hover .land-made__trail > .land-by__name:last-child {
+    color: var(--text);
+    transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+    transition-delay: 90ms;
+  }
+
   .land-by:hover .land-by__face {
     opacity: 1;
     transform: translate(0, -50%) scale(1);
     transition-delay: 40ms;
   }
+
+  .land-made:hover .land-by__lead:first-child .land-by__face {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+    transition-delay: 40ms;
+  }
+
+  .land-made:hover .land-made__trail .land-by__face {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+    transition-delay: 80ms;
+  }
+
+  .land-made:hover .land-made__glyph--link {
+    pointer-events: auto;
+  }
+}
+
+.land-made:focus-within {
+  color: var(--text);
+}
+
+.land-made:focus-within .land-made__trail {
+  transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+}
+
+.land-made:focus-within .land-made__trail > .land-by__name:last-child {
+  color: var(--text);
+  transform: translateX(calc(var(--brand-h) + var(--space-xs)));
+}
+
+.land-made:focus-within .land-by__face {
+  opacity: 1;
+  transform: translate(0, -50%) scale(1);
+}
+
+.land-made:focus-within .land-made__glyph--link {
+  pointer-events: auto;
+}
+
+.land-by:focus-visible,
+.land-made__glyph--link:focus-visible {
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--border-strong);
 }
 
 .land-by:focus-visible {
-  color: var(--text);
-  box-shadow: 0 0 0 1px var(--bg), 0 0 0 3px var(--border-strong);
+  --land-by-reserve: calc(var(--brand-h) + var(--space-xs));
 }
 
 .land-by:focus-visible .land-by__name {
@@ -722,17 +838,27 @@ html:has(.land) #root {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .land-by__face,
+  .land-by {
+    --land-by-reserve: calc(var(--brand-h) + var(--space-xs));
+  }
+
+  .land-by .land-by__face,
   .land-by:hover .land-by__face,
-  .land-by:focus-visible .land-by__face {
+  .land-by:focus-visible .land-by__face,
+  .land-made:hover .land-by__face,
+  .land-made:focus-within .land-by__face {
     opacity: 1;
     transform: translate(0, -50%) scale(1);
     transition: none;
   }
 
-  .land-by__name,
+  .land-by .land-by__name,
   .land-by:hover .land-by__name,
-  .land-by:focus-visible .land-by__name {
+  .land-by:focus-visible .land-by__name,
+  .land-made:hover .land-made__trail,
+  .land-made:focus-within .land-made__trail,
+  .land-made:hover .land-made__trail > .land-by__name:last-child,
+  .land-made:focus-within .land-made__trail > .land-by__name:last-child {
     transform: translateX(calc(var(--brand-h) + var(--space-xs)));
     transition: none;
   }

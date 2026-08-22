@@ -7,7 +7,15 @@
  * way the studio does it.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import {
   PRESETS,
   buildTimeline,
@@ -38,6 +46,8 @@ import { StudioDesk } from './StudioDesk'
 import './landing.css'
 
 const STUDIO = appPath('/studio')
+const CODEMATHICS = 'https://github.com/codemathics'
+const CURSOR_PROFILE = 'https://cursor.com/@codemathics'
 
 const STEPS = [
   {
@@ -436,23 +446,54 @@ export function Landing() {
       <footer className="land-foot">
         <div className="land-foot__brand">
           <Wordmark href={appPath('/')} />
-          <a
-            className="land-by"
-            href="https://github.com/codemathics"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="built by codemathics"
-          >
-            <span className="land-by__copy">
-              <span className="land-by__lead">
-                <span className="land-by__mark">built by</span>
-                <span className="land-by__face" aria-hidden="true">
-                  <img src={asset('codemathics.png')} alt="" width={22} height={22} />
+          <p className="land-credit">
+            <a
+              className="land-by"
+              href={CODEMATHICS}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="built by codemathics"
+            >
+              <span className="land-by__copy">
+                <CreditBit
+                  lead="built by"
+                  name="codemathics"
+                  face={
+                    <span className="land-by__face" aria-hidden="true">
+                      <img src={asset('codemathics.png')} alt="" width={22} height={22} />
+                    </span>
+                  }
+                />
+              </span>
+            </a>
+            <span className="land-credit__sep" aria-hidden="true" />
+            <span className="land-made">
+              <span className="land-by__copy">
+                <span className="land-by__lead">
+                  <span className="land-by__mark">designed on</span>
+                  <span className="land-by__face land-made__glyph" aria-hidden="true">
+                    <FigmaMark />
+                  </span>
+                </span>
+                <span className="land-made__trail">
+                  <span className="land-by__name">figma,</span>
+                  <span className="land-by__lead">
+                    <span className="land-by__mark">shipped with</span>
+                    <a
+                      className="land-by__face land-made__glyph land-made__glyph--link"
+                      href={CURSOR_PROFILE}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="clement hugbo on cursor"
+                    >
+                      <CursorMark />
+                    </a>
+                  </span>
+                  <span className="land-by__name">cursor</span>
                 </span>
               </span>
-              <span className="land-by__name">codemathics</span>
             </span>
-          </a>
+          </p>
         </div>
         <div className="land-foot__meta">
           <BuyCoffee variant="button" />
@@ -460,5 +501,48 @@ export function Landing() {
         </div>
       </footer>
     </div>
+  )
+}
+
+function CreditBit({
+  lead,
+  name,
+  face,
+}: {
+  lead: string
+  name: string
+  face: ReactNode
+}) {
+  return (
+    <>
+      <span className="land-by__lead">
+        <span className="land-by__mark">{lead}</span>
+        {face}
+      </span>
+      <span className="land-by__name">{name}</span>
+    </>
+  )
+}
+
+function FigmaMark() {
+  return (
+    <svg viewBox="0 0 38 57" aria-hidden="true">
+      <path fill="#1abcfe" d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z" />
+      <path fill="#0acf83" d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0z" />
+      <path fill="#ff7262" d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19z" />
+      <path fill="#f24e1e" d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5z" />
+      <path fill="#a259ff" d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5z" />
+    </svg>
+  )
+}
+
+function CursorMark() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M11.925 24 22.35 18l-10.425-6L1.5 18l10.425 6Zm10.425-14.4L11.925 3.2 1.5 9.6l10.425 6 10.425-6ZM11.925 0 1.5 6l10.425 6L22.35 6 11.925 0Z"
+      />
+    </svg>
   )
 }
