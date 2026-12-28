@@ -167,6 +167,10 @@ async function checkExport(): Promise<void> {
 }
 
 // Separate servers on separate ports, so neither waits on the other.
-await Promise.all([checkPaths(), checkExport()])
+// Settled rather than all: a throw in one must not exit before the other has
+// stopped its server and removed its store.
+for (const result of await Promise.allSettled([checkPaths(), checkExport()])) {
+  if (result.status === 'rejected') check(false, 'ran to the end', String(result.reason))
+}
 console.log(failed ? `\n${failed} failed` : '\nall passed')
 process.exit(failed ? 1 : 0)

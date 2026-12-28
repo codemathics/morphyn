@@ -87,7 +87,21 @@ gcloud builds submit . --project $P --region $R \
 gcloud run deploy morphyn --project $P --region $R --image $IMAGE
 ```
 
-a redeploy keeps the settings of the last one. the ones that matter:
+a redeploy keeps the settings of the last one, so that is all it takes. the
+first deploy has to set them:
+
+```bash
+gcloud run deploy morphyn --project $P --region $R --image $IMAGE \
+  --service-account morphyn-run@$P.iam.gserviceaccount.com \
+  --execution-environment gen2 --cpu 2 --memory 4Gi --cpu-boost \
+  --no-cpu-throttling --min-instances 0 --max-instances 1 --timeout 600 \
+  --add-volume "name=exports,type=cloud-storage,bucket=$P-exports,mount-options=uid=1000;gid=1000;file-mode=660;dir-mode=770" \
+  --add-volume-mount volume=exports,mount-path=/exports-store \
+  --set-env-vars MORPH_EXPORT_STORE=/exports-store,MORPH_EXPORT_MAX_ACTIVE=2,PUBLIC_ORIGIN=https://codemathics.design,CLARITY_PROJECT_ID=... \
+  --set-secrets FIGMA_CLIENT_ID=FIGMA_CLIENT_ID:latest,FIGMA_CLIENT_SECRET=FIGMA_CLIENT_SECRET:latest,SESSION_SECRET=SESSION_SECRET:latest
+```
+
+the settings that matter:
 
 - `--no-cpu-throttling`: a render keeps working between the studio's polls. with
   request-based cpu it would stall.

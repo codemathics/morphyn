@@ -214,10 +214,21 @@ async function storeRender(job: ExportJob, localFile: string): Promise<string> {
   const record = recordPath(job.id)
   if (!STORE_DIR || !record) return localFile
   const stored = join(STORE_DIR, basename(localFile))
-  await copyFile(localFile, stored)
-  const settled: ExportJob = { ...job, status: 'done', progress: 1, finishedAt: Date.now() }
-  await writeFile(record, JSON.stringify({ ...settled, file: basename(stored) }))
-  unlinkSync(localFile)
+  try {
+    await copyFile(localFile, stored)
+    const settled: ExportJob = { ...job, status: 'done', progress: 1, finishedAt: Date.now() }
+    await writeFile(record, JSON.stringify({ ...settled, file: basename(stored) }))
+  } catch (err) {
+    // The render itself is fine. Serve it from here for as long as this machine
+    // lasts rather than throwing away minutes of work over a storage fault.
+    console.error('[export] could not store the finished file:', err)
+    return localFile
+  }
+  try {
+    unlinkSync(localFile)
+  } catch {
+    /* the stored copy is the one that gets served */
+  }
   return stored
 }
 
@@ -255,8 +266,11 @@ function sameOwner(a: string, b: string): boolean {
  * exist, so the endpoint cannot be used to find out which ids are real.
  */
 export function getJob(id: string, owner: string | null): ExportJob | undefined {
+  // Before the store is touched: a caller with no identity can own nothing, and
+  // must not be able to make this process read a bucket.
+  if (!owner) return undefined
   const job = jobs.get(id) ?? recallJob(id)
-  if (!job || !owner || !sameOwner(job.owner, owner)) return undefined
+  if (!job || !sameOwner(job.owner, owner)) return undefined
   return job
 }
 
