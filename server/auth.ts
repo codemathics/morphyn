@@ -20,6 +20,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { withBase } from './base'
 
 /**
  * Verbatim from Figma's OAuth documentation: consent is served from the www
@@ -108,7 +109,7 @@ export function oauthConfig(): OAuthConfig | null {
 }
 
 export function redirectUri(config: OAuthConfig): string {
-  return `${config.origin}/api/auth/figma/callback`
+  return `${config.origin}${withBase('/api/auth/figma/callback')}`
 }
 
 /* ------------------------------------------------------------------ crypto */
@@ -183,7 +184,9 @@ export function setCookie(
   const secure = (process.env.PUBLIC_ORIGIN ?? '').startsWith('https://')
   const parts = [
     `${name}=${encodeURIComponent(value)}`,
-    'Path=/',
+    // Scoped to the app: on a shared domain the rest of the site has no
+    // business receiving a sealed figma session.
+    `Path=${withBase('/')}`,
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${maxAgeSeconds}`,
@@ -248,7 +251,7 @@ export function beginAuth(
  * user off to someone else's site, so only same-site paths are honoured.
  */
 function safeReturnTo(value: string): string {
-  if (!value.startsWith('/') || value.startsWith('//')) return '/'
+  if (!value.startsWith('/') || value.startsWith('//')) return withBase('/')
   return value
 }
 

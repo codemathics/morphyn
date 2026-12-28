@@ -8,15 +8,19 @@
 # Do not copy .env into the image. Set these on the host:
 #   FIGMA_CLIENT_ID
 #   FIGMA_CLIENT_SECRET
-#   PUBLIC_ORIGIN          e.g. https://your-app.fly.dev  (no trailing slash)
+#   PUBLIC_ORIGIN          e.g. https://codemathics.design  (scheme and host only)
 #   SESSION_SECRET         openssl rand -base64 48
 #
-# Figma callback must be exactly ${PUBLIC_ORIGIN}/api/auth/figma/callback
+# To serve from a subpath, build with --build-arg MORPH_BASE=/morphyn. The image
+# remembers it, so the server and the bundle always agree.
+#
+# Figma callback must be exactly ${PUBLIC_ORIGIN}${MORPH_BASE}/api/auth/figma/callback
 # The Figma app must be published before strangers can sign in.
 #
 # Optional: MORPH_SERVER_HOST (defaults to 0.0.0.0 here), PORT / MORPH_SERVER_PORT,
 # MORPH_RENDER_ORIGIN (defaults to http://127.0.0.1:$PORT when serving static),
 # FIGMA_OAUTH_SCOPES, MORPH_EXPORT_TIMEOUT_MS, MORPH_EXPORT_MAX_ACTIVE,
+# MORPH_EXPORT_STORE (a mounted bucket for finished files),
 # CLARITY_PROJECT_ID (microsoft clarity, landing and /studio only).
 
 FROM mcr.microsoft.com/playwright:v1.62.1-jammy
@@ -38,6 +42,9 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
+ARG MORPH_BASE=/
+ENV MORPH_BASE=$MORPH_BASE
+
 RUN pnpm build \
   && mkdir -p exports \
   && chown -R pwuser:pwuser /app
@@ -48,7 +55,7 @@ ENV NODE_ENV=production
 ENV MORPH_SERVE_STATIC=1
 ENV MORPH_SERVER_HOST=0.0.0.0
 # pnpm 11+ asks to purge node_modules when it thinks the store drifted.
-# that prompt has no tty on fly and kills the process. CI skips it.
+# that prompt has no tty on a server and kills the process. CI skips it.
 # start via the local tsx binary so corepack cannot download a newer pnpm.
 ENV CI=true
 

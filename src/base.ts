@@ -15,7 +15,7 @@ export function asset(path: string): string {
 export function appPath(path: string): string {
   const base = BASE.replace(/\/$/, '')
   const rest = path.startsWith('/') ? path : `/${path}`
-  if (rest === '/') return BASE
+  if (rest === '/') return base || '/'
   return `${base}${rest}`
 }
 

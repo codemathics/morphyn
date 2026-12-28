@@ -4,7 +4,7 @@ paste a before and an after figma frame. get a choreographed transition film you
 
 it reads the **real layer tree** from both frames via the figma rest api - geometry, paints, gradients, vector paths, effects, type - works out what became what, and animates the difference. nothing is screenshotted.
 
-live: [morphyn.fly.dev](https://morphyn.fly.dev). landing at `/`, studio at `/studio`.
+live: [codemathics.design/morphyn](https://codemathics.design/morphyn). the studio is at [/morphyn/studio](https://codemathics.design/morphyn/studio).
 
 the landing plays a built-in demo without a token. generating from live figma frames and exporting a file need the local node server (or a deployed server with oauth).
 
@@ -69,7 +69,7 @@ frames are captured deterministically - the browser is asked for frame n and wai
 
 renders land in `exports/`.
 
-jobs live in an in-memory map and files sit on the local disk. a process restart drops in-flight work. that is fine for one box; redis and object storage are the next pass if a restart would hurt.
+running jobs live in an in-memory map, so a process restart drops in-flight work. finished files sit on the local disk, or in `MORPH_EXPORT_STORE` when a host sets one, where they survive a restart.
 
 ## qa
 
@@ -80,6 +80,7 @@ pnpm qa                       # contact sheet of the demo transition
 pnpm qa <beforeUrl> <afterUrl>  # ...of real figma frames
 pnpm smoke [mp4|gif|webm|prores]  # full export path
 pnpm oauth                      # hosted-mode sign-in, against a stub figma
+pnpm build:hosted && pnpm hosted  # subpath, large downloads, restarts
 ```
 
 `pnpm qa` renders a 6×4 grid of stills across the motion window and prints the track schedule. watching a 2-second transition at speed hides everything wrong with it; the contact sheet is how the crossfade gap, the detached label and the grey-fog problem were all found.
@@ -115,9 +116,9 @@ morphyn/
 
 ## deploy
 
-one docker image serves `/api` and the built spa. see [DEPLOY.md](DEPLOY.md). fly is the intended host (`fly.toml` is in the repo). set `FIGMA_CLIENT_ID`, `FIGMA_CLIENT_SECRET`, `PUBLIC_ORIGIN`, and `SESSION_SECRET` on the host. do not bake them into the image.
+one docker image serves `/api` and the built spa. see [DEPLOY.md](DEPLOY.md). it runs on cloud run behind codemathics.design/morphyn. set `FIGMA_CLIENT_ID`, `FIGMA_CLIENT_SECRET`, `PUBLIC_ORIGIN`, and `SESSION_SECRET` on the host. do not bake them into the image.
 
-the figma callback is `${PUBLIC_ORIGIN}/api/auth/figma/callback`. the figma app stays in draft until you publish it.
+the figma callback is `${PUBLIC_ORIGIN}${MORPH_BASE}/api/auth/figma/callback`. the figma app stays in draft until you publish it.
 
 ## known limits
 
