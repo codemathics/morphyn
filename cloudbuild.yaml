@@ -1,0 +1,8 @@
+# builds the image for codemathics.design/morphyn. see DEPLOY.md.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --build-arg, MORPH_BASE=/morphyn, -t, $_IMAGE, .]
+images: [$_IMAGE]
+options:
+  machineType: E2_MEDIUM
+timeout: 1200s

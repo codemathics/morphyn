@@ -14,10 +14,12 @@
  */
 
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, statSync, unlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { copyFile, writeFile } from 'node:fs/promises'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { join, resolve, sep } from 'node:path'
+import { basename, join, resolve, sep } from 'node:path'
 import { chromium, type Browser } from 'playwright'
+import { withBase } from './base'
 
 export const CONTAINERS = ['mp4', 'webm', 'prores', 'gif'] as const
 export type Container = (typeof CONTAINERS)[number]
@@ -146,7 +148,7 @@ export function publicJob(job: ExportJob): PublicJob {
   return { id, status, progress, error, startedAt, finishedAt, frames, bytes, notes }
 }
 
-/** In-process only. A restart forgets every job; see DEPLOY.md. */
+/** In-process. Finished jobs outlive it only when a store is set; see below. */
 const jobs = new Map<string, ExportJob>()
 
 interface Running {
@@ -186,6 +188,54 @@ class ExportFailure extends Error {
 const OUT_DIR = resolve(process.cwd(), 'exports')
 
 /**
+ * Where finished renders go when this machine will not be around to serve them.
+ *
+ * A host that scales to zero throws the disk away minutes after the last
+ * request, taking a finished file with it before its owner has clicked
+ * download. Pointed at a mounted bucket, the file and a small record of its job
+ * outlast the process. Unset, everything stays in exports/ exactly as before.
+ *
+ * Expiry belongs to the bucket's lifecycle rule, not to this process.
+ */
+const STORE_DIR = process.env.MORPH_EXPORT_STORE?.trim()
+  ? resolve(process.env.MORPH_EXPORT_STORE.trim())
+  : null
+
+function recordPath(id: string): string | null {
+  return STORE_DIR && /^[a-z0-9]+$/.test(id) ? join(STORE_DIR, `${id}.json`) : null
+}
+
+/**
+ * Move a finished render into the store. The encode itself stays on local disk:
+ * ffmpeg seeks backwards to finish an mp4, which a mounted bucket is bad at.
+ * The record goes last, so a record always has a whole file behind it.
+ */
+async function storeRender(job: ExportJob, localFile: string): Promise<string> {
+  const record = recordPath(job.id)
+  if (!STORE_DIR || !record) return localFile
+  const stored = join(STORE_DIR, basename(localFile))
+  await copyFile(localFile, stored)
+  const settled: ExportJob = { ...job, status: 'done', progress: 1, finishedAt: Date.now() }
+  await writeFile(record, JSON.stringify({ ...settled, file: basename(stored) }))
+  unlinkSync(localFile)
+  return stored
+}
+
+/** A job finished by an earlier process, if the store still has it. */
+function recallJob(id: string): ExportJob | undefined {
+  const record = recordPath(id)
+  if (!STORE_DIR || !record) return undefined
+  try {
+    const job = JSON.parse(readFileSync(record, 'utf8')) as ExportJob
+    if (!job.file) return undefined
+    return { ...job, file: join(STORE_DIR, basename(job.file)) }
+  } catch {
+    // Missing, expired or half-written all mean the same thing to a caller.
+    return undefined
+  }
+}
+
+/**
  * Constant time compare on owner ids.
  *
  * The id already has to be guessed before this is reached, so this is belt and
@@ -205,7 +255,7 @@ function sameOwner(a: string, b: string): boolean {
  * exist, so the endpoint cannot be used to find out which ids are real.
  */
 export function getJob(id: string, owner: string | null): ExportJob | undefined {
-  const job = jobs.get(id)
+  const job = jobs.get(id) ?? recallJob(id)
   if (!job || !owner || !sameOwner(job.owner, owner)) return undefined
   return job
 }
@@ -377,7 +427,7 @@ async function renderFrames(
     page.on('pageerror', (e) => errors.push(e.message))
 
     try {
-      await page.goto(`${req.origin}/render`, { waitUntil: 'domcontentloaded' })
+      await page.goto(`${req.origin}${withBase('/render')}`, { waitUntil: 'domcontentloaded' })
       await page.waitForFunction(() => typeof (window as any).__morphInit === 'function', {
         timeout: 15000,
       })
@@ -546,10 +596,10 @@ export function startExport(
         throw new ExportFailure('The encoder rejected the frames, so no file was written.')
       }
 
-      job.status = 'done'
-      job.file = outFile
-      job.progress = 1
       job.bytes = statSync(outFile).size
+      job.file = await storeRender(job, outFile)
+      job.progress = 1
+      job.status = 'done'
     } catch (err) {
       /*
        * An abort is either the user's decision or the wall clock running out,

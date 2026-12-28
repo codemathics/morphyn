@@ -10,6 +10,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { basePath } from './base'
 
 const DIST = resolve(process.cwd(), 'dist')
 
@@ -44,7 +45,7 @@ export function servesStatic(): boolean {
  *
  * Dev ignores PORT: Vite tooling injects it for the web server, and both
  * processes binding the same number is how the API proxy used to fail. A
- * production host (Fly, Railway) injects PORT for the one process that now
+ * production host (Cloud Run, Railway) injects PORT for the one process that now
  * serves both the API and the SPA, so that value is honored only here.
  */
 export function listenPort(): number {
@@ -81,9 +82,11 @@ function forbidden(abs: string): boolean {
     .some((part) => part === '.env' || part.startsWith('.env.') || part === '.git')
 }
 
-/** Live origin for absolute og/twitter urls. Crawlers ignore relative image hrefs. */
+/** Live address, base path included, for absolute og/twitter urls. Crawlers ignore relative image hrefs. */
 function publicOrigin(): string {
-  return (process.env.PUBLIC_ORIGIN ?? 'https://morphyn.fly.dev').replace(/\/$/, '')
+  const origin = process.env.PUBLIC_ORIGIN
+  if (!origin) return 'https://codemathics.design/morphyn'
+  return `${origin.replace(/\/$/, '')}${basePath()}`
 }
 
 function isStudioPath(pathname: string): boolean {
@@ -107,7 +110,7 @@ function setMeta(
 function applySocialMeta(html: string, pathname: string): string {
   const origin = publicOrigin()
   const studio = isStudioPath(pathname)
-  const page = studio ? `${origin}/studio` : `${origin}/`
+  const page = studio ? `${origin}/studio` : basePath() ? origin : `${origin}/`
   const title = studio ? 'morphyn studio' : 'morphyn'
   const image = `${origin}/og.png`
   let next = html
@@ -127,7 +130,7 @@ function isRenderPath(pathname: string): boolean {
 
 /**
  * Microsoft Clarity tag. Injected at request time from CLARITY_PROJECT_ID
- * so a fly secret is enough. Never on /render: that route is the exporter's
+ * so setting it on the host is enough. Never on /render: that route is the exporter's
  * film, and recordings of it would be noise.
  */
 function applyClarity(html: string, pathname: string): string {

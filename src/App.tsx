@@ -523,7 +523,7 @@ export function App() {
       const [a, b] = await Promise.all(
         (['before', 'after'] as const).map(async (which) => {
           const data = await postJson<{ scene: Scene }>(
-            '/api/scene',
+            appPath('/api/scene'),
             { url: hrefs[which] },
             { label: `${which} frame` },
           )
@@ -682,7 +682,7 @@ export function App() {
   const cancelExport = useCallback(async () => {
     if (!job) return
     try {
-      await postJson(`/api/export/${job.id}/cancel`, {}, { label: 'cancel' })
+      await postJson(appPath(`/api/export/${job.id}/cancel`), {}, { label: 'cancel' })
     } catch (err) {
       setError(toFailure(err))
     }
@@ -706,7 +706,7 @@ export function App() {
 
     try {
       const data = await postJson<{ job: ExportJob }>(
-        '/api/export',
+        appPath('/api/export'),
         {
           payload: { before, after, motion, film, loop: loopMode === 'return' },
           fps,
@@ -754,7 +754,7 @@ export function App() {
     if (!job || SETTLED.includes(job.status as (typeof SETTLED)[number])) return
     const id = setInterval(async () => {
       try {
-        const res = await fetch(`/api/export/${job.id}`)
+        const res = await fetch(appPath(`/api/export/${job.id}`))
         const data = await res.json()
         if (res.ok) setJob(data.job)
       } catch {
@@ -1538,7 +1538,7 @@ export function App() {
           {job?.status === 'done' ? (
             <a
               className="btn btn--primary btn--block"
-              href={`/api/file/${job.id}`}
+              href={appPath(`/api/file/${job.id}`)}
               download
               data-recoil={recoiling ? 'true' : 'false'}
               onAnimationEnd={() => setRecoiling(false)}

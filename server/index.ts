@@ -7,9 +7,10 @@
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, extname, resolve } from 'node:path'
+import { pipeline } from 'node:stream'
 import { fetchImageFills, fetchNodeImages, fetchNodeRender, fetchNodeTree, fetchSvgMarkup, parseFigmaUrl, patAuth } from './figma'
 import {
   AuthError,
@@ -21,6 +22,7 @@ import {
   readSession,
   type FigmaAuth,
 } from './auth'
+import { stripBase, withBase } from './base'
 import { normalizeScene } from './normalize'
 import { cancelExport, getJob, publicJob, startExport } from './export'
 import { claimOwner, currentOwner, requestOriginOk, validateExport } from './exportGuard'
@@ -209,7 +211,7 @@ async function requireAuth(
     error: oauthConfig()
       ? 'Connect your Figma account to load frames.'
       : 'No Figma credential. Set FIGMA_CLIENT_ID/FIGMA_CLIENT_SECRET/PUBLIC_ORIGIN for OAuth, or put a personal access token in ~/.figma-token.',
-    connect: oauthConfig() ? '/api/auth/figma/start' : null,
+    connect: oauthConfig() ? withBase('/api/auth/figma/start') : null,
   })
   return null
 }
@@ -245,7 +247,7 @@ function redirect(res: ServerResponse, location: string): void {
 function failedCallback(req: IncomingMessage, res: ServerResponse, err: unknown): void {
   const message = err instanceof Error ? err.message : String(err)
   if ((req.headers.accept ?? '').includes('text/html')) {
-    return redirect(res, `/studio?figma_error=${encodeURIComponent(message)}`)
+    return redirect(res, `${withBase('/studio')}?figma_error=${encodeURIComponent(message)}`)
   }
   json(res, err instanceof AuthError ? err.status : 500, { error: message })
 }
@@ -274,7 +276,7 @@ const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => Prom
     const config = oauthConfig()
     if (!config) return json(res, 400, { error: 'Figma OAuth is not configured on this server.' })
     const url = new URL(req.url ?? '/', config.origin)
-    redirect(res, beginAuth(res, config, url.searchParams.get('returnTo') ?? '/studio'))
+    redirect(res, beginAuth(res, config, url.searchParams.get('returnTo') ?? withBase('/studio')))
   },
 
   'GET /api/auth/figma/callback': async (req, res) => {
@@ -286,7 +288,7 @@ const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => Prom
     if (denied) {
       // The user pressed Cancel on Figma's consent screen. That is a choice,
       // not a failure, so it lands back in the studio rather than on an error.
-      return redirect(res, `/studio?figma=${encodeURIComponent(denied)}`)
+      return redirect(res, `${withBase('/studio')}?figma=${encodeURIComponent(denied)}`)
     }
 
     const code = url.searchParams.get('code')
@@ -347,7 +349,7 @@ const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => Prom
     if (!owner) {
       return json(res, 401, {
         error: 'Sign in with Figma to export a video.',
-        connect: '/api/auth/figma/start',
+        connect: withBase('/api/auth/figma/start'),
       })
     }
 
@@ -419,21 +421,32 @@ function handleFile(url: URL, req: IncomingMessage, res: ServerResponse): boolea
     : ext === 'gif' ? 'image/gif'
     : 'application/octet-stream'
 
-  const stat = statSync(job.file)
+  /*
+   * No content-length, so node sends this chunked. Cloud run refuses any
+   * response over 32 MiB that declares its length up front and passes a
+   * streamed one of any size, and a 4k prores file is well past that. The
+   * studio already prints the size next to the download from job.bytes.
+   */
   res.writeHead(200, {
     'content-type': type,
-    'content-length': stat.size,
     'content-disposition': `inline; filename="${basename(job.file)}"`,
     // The type above is derived from an extension this server chose, so there is
     // nothing to sniff, and saying so keeps a browser from deciding otherwise.
     'x-content-type-options': 'nosniff',
   })
-  createReadStream(job.file).pipe(res)
+  // pipeline rather than pipe: a visitor who closes the tab mid-download has to
+  // release the file handle, and a failed read has to break the response rather
+  // than end it as if the file were complete.
+  pipeline(createReadStream(job.file), res, (err) => {
+    if (err && (err as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+      console.error('[file]', err)
+    }
+  })
   return true
 }
 
 const server = createServer((req, res) => {
-  const url = new URL(req.url ?? '/', `http://localhost:${PORT}`)
+  const url = new URL(stripBase(req.url ?? '/'), `http://localhost:${PORT}`)
   const key = `${req.method} ${url.pathname}`
 
   // Credentials cannot travel with a wildcard origin, so a configured

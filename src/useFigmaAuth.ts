@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { appPath } from './base'
 
 export interface FigmaAuthState {
   /** 'local' = server-held personal access token. 'oauth' = per-user sign-in. */
@@ -111,7 +112,7 @@ export function useFigmaAuth() {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/auth/me')
+      const res = await fetch(appPath('/api/auth/me'))
       if (res.ok) setState((await res.json()) as FigmaAuthState)
     } catch {
       // An unreachable server is already reported by whatever the user does
@@ -137,11 +138,11 @@ export function useFigmaAuth() {
     // Full navigation, not fetch: this leaves the app for Figma's consent
     // screen and comes back to the same path.
     const returnTo = encodeURIComponent(window.location.pathname + window.location.search)
-    window.location.href = `/api/auth/figma/start?returnTo=${returnTo}`
+    window.location.href = `${appPath('/api/auth/figma/start')}?returnTo=${returnTo}`
   }, [])
 
   const disconnect = useCallback(async () => {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    await fetch(appPath('/api/auth/logout'), { method: 'POST' }).catch(() => {})
     await refresh()
   }, [refresh])
 

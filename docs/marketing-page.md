@@ -28,4 +28,4 @@ rm -rf /tmp/morphyn-site
 
 keep `site/README.md` (this tree's note). commit the updated files.
 
-`/` on fly is this vendored page. `/studio` is the app. the page imports film and chrome through `morphyn/host` (`src/site-host.ts`) so the demo clip is the same engine as the export.
+`/morphyn` on the live site is this vendored page. `/morphyn/studio` is the app. the page imports film and chrome through `morphyn/host` (`src/site-host.ts`) so the demo clip is the same engine as the export.

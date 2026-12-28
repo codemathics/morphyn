@@ -10,10 +10,12 @@
     "dev:web": "vite",
     "build": "tsc -b && vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
+    "build:hosted": "MORPH_BASE=/morphyn pnpm build",
     "typecheck": "tsc --noEmit",
     "qa": "tsx scripts/contact-sheet.ts",
     "smoke": "tsx scripts/export-smoke.ts",
     "oauth": "tsx scripts/oauth-roundtrip.ts",
+    "hosted": "tsx scripts/hosted-check.ts",
     "shots": "tsx scripts/shots.ts"
   },
   "dependencies": {
